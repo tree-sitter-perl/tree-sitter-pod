@@ -28,3 +28,24 @@ jobs:
       - uses: tree-sitter/setup-action/cli@v2
       - run: tree-sitter generate
       - run: tree-sitter test
+
+  # src/grammar.json and src/node-types.json are committed so downstream
+  # (nvim-treesitter) can generate from the first and diff the second to spot
+  # new or changed nodes. Both must match grammar.js. The CLI is pinned so a
+  # new release's output format can't turn this red with no change here; the
+  # committed files were generated with this version.
+  generated:
+    name: Generated files are current
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: tree-sitter/setup-action/cli@v2
+        with:
+          tree-sitter-ref: v0.26.9
+      - run: tree-sitter generate
+      - name: Fail if grammar.json or node-types.json is stale
+        run: |
+          git diff --exit-code -- src/grammar.json src/node-types.json || {
+            echo "::error::Run \`tree-sitter generate\` and commit src/grammar.json and src/node-types.json."
+            exit 1
+          }
